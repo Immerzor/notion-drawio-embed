@@ -1,0 +1,595 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "FastAPI",
+    "version": "0.1.0"
+  },
+  "paths": {
+    "/articles/{articleId}": {
+      "get": {
+        "tags": [
+          "articles"
+        ],
+        "summary": "Получить описание статьи.",
+        "description": "Возвращает описание требуемой статьи.",
+        "operationId": "articles_read_articles__articleId__get",
+        "parameters": [
+          {
+            "name": "articleId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "description": "Целочисленный идентификатор объекта статьи.",
+              "title": "Articleid"
+            },
+            "description": "Целочисленный идентификатор объекта статьи."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "В системе нет изменений. Ответ содержит описание требуемой статьи.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArticlesReadResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Вернуть описание статьи невозможно, так как в системе не существует требуемой статьи.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArticlesReadNotFoundError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/articles/{articleId}/chats/{chatId}/messages": {
+      "get": {
+        "tags": [
+          "messages"
+        ],
+        "summary": "Получить список всех сообщений чата.",
+        "description": "Возвращает список всех сообщений требуемого чата в порядке возрастания время их написания.",
+        "operationId": "messages_list_articles__articleId__chats__chatId__messages_get",
+        "parameters": [
+          {
+            "name": "articleId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "description": "Целочисленный идентификатор объекта статьи.",
+              "title": "Articleid"
+            },
+            "description": "Целочисленный идентификатор объекта статьи."
+          },
+          {
+            "name": "chatId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "UUID идентификатор чата. Должен быть равен `00000000-0000-0000-0000-000000000000`.",
+              "title": "Chatid"
+            },
+            "description": "UUID идентификатор чата. Должен быть равен `00000000-0000-0000-0000-000000000000`."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "В системе нет изменений. Ответ содержит список сообщений.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/MessageFull"
+                  },
+                  "title": "Response Messages List Articles  Articleid  Chats  Chatid  Messages Get"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Вернуть список сообщений невозможно, так как в системе не существует требуемой статьи или чата.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessagesListNotFoundError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "messages"
+        ],
+        "summary": "Создать новое сообщение в чате.",
+        "description": "Создаёт новое сообщение в чате и запрос на генерацию ответа от языковой модели.",
+        "operationId": "messages_create_articles__articleId__chats__chatId__messages_post",
+        "parameters": [
+          {
+            "name": "articleId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "description": "Целочисленный идентификатор объекта статьи.",
+              "title": "Articleid"
+            },
+            "description": "Целочисленный идентификатор объекта статьи."
+          },
+          {
+            "name": "chatId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "UUID идентификатор чата. Должен быть равен `00000000-0000-0000-0000-000000000000`.",
+              "title": "Chatid"
+            },
+            "description": "UUID идентификатор чата. Должен быть равен `00000000-0000-0000-0000-000000000000`."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MessagesCreateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Сообщение успешно создано, но ответ от языковой модели ещё не получен.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessagesCreateResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Создать новое сообщение невозможно, так как в системе не существует требуемой статьи или чата.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessagesCreateNotFoundError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Создать новое сообщение невозможно, так как для требуемой статьи присутствуют незаконченные запросы к языковой модели.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessagesCreateConflictError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/articles/{articleId}/chats/{chatId}/messages/{messageId}": {
+      "get": {
+        "tags": [
+          "messages"
+        ],
+        "summary": "Получить данные сообщения.",
+        "description": "Возвращает данные требуемого сообщения в чате.",
+        "operationId": "messages_read_articles__articleId__chats__chatId__messages__messageId__get",
+        "parameters": [
+          {
+            "name": "articleId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "description": "Целочисленный идентификатор объекта статьи.",
+              "title": "Articleid"
+            },
+            "description": "Целочисленный идентификатор объекта статьи."
+          },
+          {
+            "name": "chatId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "UUID идентификатор чата. Должен быть равен `00000000-0000-0000-0000-000000000000`.",
+              "title": "Chatid"
+            },
+            "description": "UUID идентификатор чата. Должен быть равен `00000000-0000-0000-0000-000000000000`."
+          },
+          {
+            "name": "messageId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "UUID идентификатор сообщения.",
+              "title": "Messageid"
+            },
+            "description": "UUID идентификатор сообщения."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "В системе нет изменений. Ответ содержит описание требуемого сообщения.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageFull"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Вернуть описание сообщения невозможно, так как в системе не существует требуемой статьи, чата или сообщения.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessagesReadNotFoundError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "ArticlesReadNotFoundError": {
+        "properties": {
+          "detail": {
+            "type": "string",
+            "const": "Требуемая статья не найдена.",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "required": [
+          "detail"
+        ],
+        "title": "ArticlesReadNotFoundError"
+      },
+      "ArticlesReadResponse": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "content": {
+            "type": "string",
+            "title": "Content"
+          },
+          "pendingRuns": {
+            "type": "boolean",
+            "title": "Pendingruns"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "content",
+          "pendingRuns"
+        ],
+        "title": "ArticlesReadResponse"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "MessageFull": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid7",
+            "title": "Id"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "user",
+              "assistant"
+            ],
+            "title": "Role"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Createdat"
+          },
+          "articleRevision": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Articlerevision"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "role",
+          "text",
+          "createdAt",
+          "articleRevision"
+        ],
+        "title": "MessageFull"
+      },
+      "MessagePartialPendingResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid7",
+            "title": "Id"
+          },
+          "role": {
+            "type": "string",
+            "const": "assistant",
+            "title": "Role"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Createdat"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "role",
+          "createdAt"
+        ],
+        "title": "MessagePartialPendingResponse"
+      },
+      "MessagePartialPrompt": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid7",
+            "title": "Id"
+          },
+          "role": {
+            "type": "string",
+            "const": "user",
+            "title": "Role"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Createdat"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "role",
+          "text",
+          "createdAt"
+        ],
+        "title": "MessagePartialPrompt"
+      },
+      "MessagesCreateConflictError": {
+        "properties": {
+          "detail": {
+            "type": "string",
+            "const": "Присутствуют незаконченные запросы к языковой модели.",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "required": [
+          "detail"
+        ],
+        "title": "MessagesCreateConflictError"
+      },
+      "MessagesCreateNotFoundError": {
+        "properties": {
+          "detail": {
+            "type": "string",
+            "const": "Требуемая статья или чат не найдены.",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "required": [
+          "detail"
+        ],
+        "title": "MessagesCreateNotFoundError"
+      },
+      "MessagesCreateRequest": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "entities": {
+            "title": "Entities"
+          }
+        },
+        "type": "object",
+        "required": [
+          "text",
+          "entities"
+        ],
+        "title": "MessagesCreateRequest"
+      },
+      "MessagesCreateResponse": {
+        "properties": {
+          "prompt": {
+            "$ref": "#/components/schemas/MessagePartialPrompt"
+          },
+          "response": {
+            "$ref": "#/components/schemas/MessagePartialPendingResponse"
+          }
+        },
+        "type": "object",
+        "required": [
+          "prompt",
+          "response"
+        ],
+        "title": "MessagesCreateResponse"
+      },
+      "MessagesListNotFoundError": {
+        "properties": {
+          "detail": {
+            "type": "string",
+            "const": "Требуемая статья или чат не найдены.",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "required": [
+          "detail"
+        ],
+        "title": "MessagesListNotFoundError"
+      },
+      "MessagesReadNotFoundError": {
+        "properties": {
+          "detail": {
+            "type": "string",
+            "const": "Требуемая статья, чат или сообщение не найдены.",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "required": [
+          "detail"
+        ],
+        "title": "MessagesReadNotFoundError"
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "ctx": {
+            "type": "object",
+            "title": "Context"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
+      }
+    }
+  },
+  "tags": [
+    {
+      "name": "messages",
+      "description": "Запросы для взаимодействия с сообщениями в чате."
+    },
+    {
+      "name": "articles",
+      "description": "Запросы для взаимодействия со статьями."
+    }
+  ]
+}
