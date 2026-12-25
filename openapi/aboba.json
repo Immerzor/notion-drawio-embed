@@ -2,6 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "FastAPI",
+    "description": "\n# Первоначальная загрузка (открытие чата)\n\n1. Пользователь открывает страницу редактора статьи. Монолит отправляет её клиенту как обычно.\n2. Клиент сам делает запрос к монолиту на `GET /articles/{articleId}/chats/{chatId}/messages`.\n3. Монолит проксирует запрос напрямую к LLM сервису без изменений.\n4. LLM сервис отправляет список сообщений.\n5. Клиент отображает полученные сообщения на странице редактора статьи.\n\n# Новое сообщение (long polling)\n\n1. На открытой странице редактора с чатом клиент делает запрос к монолиту на\n`POST /articles/{articleId}/chats/{chatId}/messagesLong` с сообщением.\n2. Монолит проксирует запрос к LLM сервису, подставляя сущности и связи из базы данных.\n3. LLM сервис создаёт запрос к языковой модели и держит соединение до тех пор, пока запрос не будет завершён.\n4. По завершению запроса LLM сервис отправляет сообщение от модели.\n5. Если в сообщении указано, что статья обновилась, клиент делает запрос к монолиту на `GET /articles/{articleId}`.\nМонолит проксирует запрос к LLM сервису и выдаёт текст статьи.\n\n# Новое сообщение (short polling)\n\n1. На открытой странице редактора с чатом клиент делает запрос к монолиту на\n`POST /articles/{articleId}/chats/{chatId}/messages` с сообщением.\n2. Монолит проксирует запрос к LLM сервису, подставляя сущности и связи из базы данных.\n3. LLM сервис создаёт запрос к языковой модели и сразу же отдаёт ответ со статусом 202.\n4. Клиент каждые 5 секунд делает запрос к монолиту на `GET /articles/{articleId}` и проверяет `.pendingRuns` (монолит\nпроксирует запрос к LLM сервису). Если это поле ложно, то клиент делает запрос к монолиту на\n`GET /articles/{articleId}/chats/{chatId}/messages/{messageId}` с идентификатором сообщения от модели для получения\nтекста ответа (монолит проксирует запрос к LLM сервису).\n5. Если в сообщении указано, что статья обновилась, клиент делает запрос к монолиту на `GET /articles/{articleId}`.\nМонолит проксирует запрос к LLM сервису и выдаёт текст статьи.\n",
     "version": "0.1.0"
   },
   "paths": {
@@ -216,6 +217,93 @@
         }
       }
     },
+    "/articles/{articleId}/chats/{chatId}/messagesLong": {
+      "post": {
+        "tags": [
+          "messages"
+        ],
+        "summary": "Создать новое сообщение в чате.",
+        "description": "Создаёт новое сообщение в чате и запрос на генерацию ответа от языковой модели.",
+        "operationId": "messages_create_long_articles__articleId__chats__chatId__messagesLong_post",
+        "parameters": [
+          {
+            "name": "articleId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "description": "Целочисленный идентификатор объекта статьи.",
+              "title": "Articleid"
+            },
+            "description": "Целочисленный идентификатор объекта статьи."
+          },
+          {
+            "name": "chatId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "UUID идентификатор чата. Должен быть равен `00000000-0000-0000-0000-000000000000`.",
+              "title": "Chatid"
+            },
+            "description": "UUID идентификатор чата. Должен быть равен `00000000-0000-0000-0000-000000000000`."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MessagesCreateLongRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Сообщение успешно создано и ответ от языковой модели получен.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessagesCreateLongResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Создать новое сообщение невозможно, так как в системе не существует требуемой статьи или чата.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessagesCreateLongNotFoundError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Создать новое сообщение невозможно, так как для требуемой статьи присутствуют незаконченные запросы к языковой модели.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessagesCreateLongConflictError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/articles/{articleId}/chats/{chatId}/messages/{messageId}": {
       "get": {
         "tags": [
@@ -363,16 +451,12 @@
             ],
             "title": "Role"
           },
-          "text": {
-            "type": "string",
-            "title": "Text"
-          },
           "createdAt": {
             "type": "string",
             "format": "date-time",
             "title": "Createdat"
           },
-          "articleRevision": {
+          "text": {
             "anyOf": [
               {
                 "type": "string"
@@ -381,16 +465,15 @@
                 "type": "null"
               }
             ],
-            "title": "Articlerevision"
+            "title": "Text"
           }
         },
         "type": "object",
         "required": [
           "id",
           "role",
-          "text",
           "createdAt",
-          "articleRevision"
+          "text"
         ],
         "title": "MessageFull"
       },
@@ -432,22 +515,22 @@
             "const": "user",
             "title": "Role"
           },
-          "text": {
-            "type": "string",
-            "title": "Text"
-          },
           "createdAt": {
             "type": "string",
             "format": "date-time",
             "title": "Createdat"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
           }
         },
         "type": "object",
         "required": [
           "id",
           "role",
-          "text",
-          "createdAt"
+          "createdAt",
+          "text"
         ],
         "title": "MessagePartialPrompt"
       },
@@ -464,6 +547,111 @@
           "detail"
         ],
         "title": "MessagesCreateConflictError"
+      },
+      "MessagesCreateLongConflictError": {
+        "properties": {
+          "detail": {
+            "type": "string",
+            "const": "Присутствуют незаконченные запросы к языковой модели.",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "required": [
+          "detail"
+        ],
+        "title": "MessagesCreateLongConflictError"
+      },
+      "MessagesCreateLongNotFoundError": {
+        "properties": {
+          "detail": {
+            "type": "string",
+            "const": "Требуемая статья или чат не найдены.",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "required": [
+          "detail"
+        ],
+        "title": "MessagesCreateLongNotFoundError"
+      },
+      "MessagesCreateLongRequest": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "characters": {
+            "items": {
+
+            },
+            "type": "array",
+            "title": "Characters"
+          },
+          "artifacts": {
+            "items": {
+
+            },
+            "type": "array",
+            "title": "Artifacts"
+          },
+          "factions": {
+            "items": {
+
+            },
+            "type": "array",
+            "title": "Factions"
+          },
+          "events": {
+            "items": {
+
+            },
+            "type": "array",
+            "title": "Events"
+          },
+          "creations": {
+            "items": {
+
+            },
+            "type": "array",
+            "title": "Creations"
+          },
+          "locations": {
+            "items": {
+
+            },
+            "type": "array",
+            "title": "Locations"
+          }
+        },
+        "type": "object",
+        "required": [
+          "text",
+          "characters",
+          "artifacts",
+          "factions",
+          "events",
+          "creations",
+          "locations"
+        ],
+        "title": "MessagesCreateLongRequest"
+      },
+      "MessagesCreateLongResponse": {
+        "properties": {
+          "prompt": {
+            "$ref": "#/components/schemas/MessageFull"
+          },
+          "response": {
+            "$ref": "#/components/schemas/MessageFull"
+          }
+        },
+        "type": "object",
+        "required": [
+          "prompt",
+          "response"
+        ],
+        "title": "MessagesCreateLongResponse"
       },
       "MessagesCreateNotFoundError": {
         "properties": {
@@ -485,14 +673,58 @@
             "type": "string",
             "title": "Text"
           },
-          "entities": {
-            "title": "Entities"
+          "characters": {
+            "items": {
+
+            },
+            "type": "array",
+            "title": "Characters"
+          },
+          "artifacts": {
+            "items": {
+
+            },
+            "type": "array",
+            "title": "Artifacts"
+          },
+          "factions": {
+            "items": {
+
+            },
+            "type": "array",
+            "title": "Factions"
+          },
+          "events": {
+            "items": {
+
+            },
+            "type": "array",
+            "title": "Events"
+          },
+          "creations": {
+            "items": {
+
+            },
+            "type": "array",
+            "title": "Creations"
+          },
+          "locations": {
+            "items": {
+
+            },
+            "type": "array",
+            "title": "Locations"
           }
         },
         "type": "object",
         "required": [
           "text",
-          "entities"
+          "characters",
+          "artifacts",
+          "factions",
+          "events",
+          "creations",
+          "locations"
         ],
         "title": "MessagesCreateRequest"
       },
